@@ -60,105 +60,226 @@ Each service has: - Logging Sidecar - Metrics Sidecar
 
 # Project Structure
 
-centralized-observability/ │ ├── docker-compose.yml ├── .env ├──
-.env.example ├── README.md │ ├── user-service/ ├── product-service/ ├──
-order-service/ │ ├── logging-sidecar/ ├── metrics-sidecar/ └──
-log-aggregator/
+centralized-observability/
+│
+├── docker-compose.yml
+├── .env
+├── .env.example
+├── README.md
+├── .gitignore
+│
+├── user-service/
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── src/
+│   │   ├── server.js
+│   │   ├── routes.js
+│   │   ├── metrics.js
+│   │   ├── logger.js
+│   │   └── health.js
+│   └── test/
+│       └── user.test.js
+│
+├── product-service/
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── src/
+│   │   ├── server.js
+│   │   ├── routes.js
+│   │   ├── metrics.js
+│   │   ├── logger.js
+│   │   └── health.js
+│   └── test/
+│       └── product.test.js
+│
+├── order-service/
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── src/
+│   │   ├── server.js
+│   │   ├── routes.js
+│   │   ├── metrics.js
+│   │   ├── logger.js
+│   │   └── health.js
+│   └── test/
+│       └── order.test.js
+│
+├── logging-sidecar/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── src/
+│   │   ├── main.py
+│   │   ├── file_follower.py
+│   │   ├── log_parser.py
+│   │   ├── enricher.py
+│   │   ├── forwarder.py
+│   │   └── config.py
+│   └── test/
+│       └── logging.test.py
+│
+├── metrics-sidecar/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── src/
+│   │   ├── main.py
+│   │   ├── scraper.py
+│   │   ├── enricher.py
+│   │   ├── transformer.py
+│   │   ├── server.py
+│   │   └── config.py
+│   └── test/
+│       └── metrics.test.py
+│
+└── log-aggregator/
+    ├── Dockerfile
+    ├── package.json
+    ├── package-lock.json
+    ├── src/
+    │   ├── server.js
+    │   ├── routes.js
+    │   ├── storage.js
+    │   └── health.js
+    └── test/
+        └── aggregator.test.js
 
 ------------------------------------------------------------------------
 
 # Setup Instructions
 
-1.  Clone Repository
+## 1. Clone Repository
+```bash
+git clone https://github.com/Surya250106/centralized-observability
+cd centralized-observability
+```
 
-git clone `<your-repo-url>`{=html} cd centralized-observability
-
-2.  Configure Environment
-
+## 2. Configure Environment
+```bash
 cp .env.example .env
+```
 
-3.  Build and Start System
+### Windows CMD users:
+```cmd
+copy .env.example .env
+```
 
+## 3. Build and Start System
+```bash
 docker-compose up --build -d
+```
 
 All containers should become healthy within 3 minutes.
 
-Verify:
-
+## 4. Verify Running Containers
+```bash
 docker ps
+```
 
 ------------------------------------------------------------------------
 
 # End-to-End Testing Guide
 
-1.  Health Endpoints
+## 1. Health Endpoints
 
-curl http://localhost:3001/health curl http://localhost:3002/health curl
-http://localhost:3003/health
+```bash
+curl http://localhost:3001/health
+curl http://localhost:3002/health
+curl http://localhost:3003/health
+```
 
-Expected: OK
+**Expected:**  
+```
+OK
+```
 
-------------------------------------------------------------------------
+---
 
-2.  Structured Logging Validation
+## 2. Structured Logging Validation
 
+```bash
 curl http://localhost:3001/
+```
 
-docker exec -it user-service sh cat /var/log/app/app.log
+```bash
+docker exec -it user-service sh -c "cat /var/log/app/app.log"
+```
 
-Expected format:
+**Expected format:**
 
-{"level":"info","message":"User service root endpoint
-hit","timestamp":"2026-02-28T12:00:00Z"}
+```json
+{"level":"info","message":"User service root endpoint hit","timestamp":"2026-02-28T12:00:00Z"}
+```
 
-------------------------------------------------------------------------
+---
 
-3.  Log Aggregator Verification
+## 3. Log Aggregator Verification
 
+```bash
 curl http://localhost:8080/logs
+```
 
-Expected enriched output includes service_name and environment fields.
+**Expected:**  
+Enriched output includes `service_name` and `environment` fields.
 
-------------------------------------------------------------------------
+---
 
-4.  Application Metrics Endpoint
+## 4. Application Metrics Endpoint
 
+```bash
 curl http://localhost:3001/metrics
+```
 
-Expected:
+**Expected:**
 
+```
 # HELP http_requests_total Total number of HTTP requests.
-
 # TYPE http_requests_total counter
-
 http_requests_total 1
+```
 
-------------------------------------------------------------------------
+---
 
-5.  Metrics Sidecar Enrichment
+## 5. Metrics Sidecar Enrichment
 
+```bash
 curl http://localhost:9101/metrics
+```
 
-Expected:
+**Expected:**
 
-http_requests_total{service_name="user-service",environment="development"}
-1
+```
+http_requests_total{service_name="user-service",environment="development"} 1
+```
 
-------------------------------------------------------------------------
+---
 
 # Running Tests
 
-Node Services: npm test
+## Node Services
+```bash
+npm test
+```
 
-Python Sidecars: pytest
+## Python Sidecars
+```bash
+pytest
+```
 
-------------------------------------------------------------------------
+---
 
 # Environment Variables
 
-USER_SERVICE_PORT PRODUCT_SERVICE_PORT ORDER_SERVICE_PORT
-LOG_AGGREGATOR_URL ENVIRONMENT METRICS_SCRAPE_INTERVAL LOG_POLL_INTERVAL
-
+```
+USER_SERVICE_PORT
+PRODUCT_SERVICE_PORT
+ORDER_SERVICE_PORT
+LOG_AGGREGATOR_URL
+ENVIRONMENT
+METRICS_SCRAPE_INTERVAL
+LOG_POLL_INTERVAL
+```
 ------------------------------------------------------------------------
 
 # Requirement Compliance
@@ -191,5 +312,5 @@ LOG_AGGREGATOR_URL ENVIRONMENT METRICS_SCRAPE_INTERVAL LOG_POLL_INTERVAL
 ------------------------------------------------------------------------
 
 # Author
-
+Surya
 Backend / DevOps Sidecar Pattern Implementation Project
