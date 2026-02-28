@@ -60,6 +60,7 @@ Each service has: - Logging Sidecar - Metrics Sidecar
 
 # Project Structure
 
+```
 centralized-observability/
 │
 ├── docker-compose.yml
@@ -144,6 +145,7 @@ centralized-observability/
     │   └── health.js
     └── test/
         └── aggregator.test.js
+```
 
 ------------------------------------------------------------------------
 
