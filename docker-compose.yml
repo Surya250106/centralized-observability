@@ -1,0 +1,221 @@
+version: "3.9"
+
+services:
+
+  # ============================================================
+  # LOG AGGREGATOR
+  # ============================================================
+
+  log-aggregator:
+    build:
+      context: ./log-aggregator
+    container_name: log-aggregator
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+
+  # ============================================================
+  # USER SERVICE STACK
+  # ============================================================
+
+  user-service:
+    build:
+      context: ./user-service
+    container_name: user-service
+    ports:
+      - "${USER_SERVICE_PORT}:3001"
+    environment:
+      - PORT=3001
+      - SERVICE_NAME=user-service
+    volumes:
+      - user_service_logs:/var/log/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  user-logging-sidecar:
+    build:
+      context: ./logging-sidecar
+    container_name: user-logging-sidecar
+    environment:
+      - SERVICE_NAME=user-service
+      - ENVIRONMENT=${ENVIRONMENT}
+      - LOG_AGGREGATOR_URL=${LOG_AGGREGATOR_URL}
+    volumes:
+      - user_service_logs:/var/log/app:ro
+    depends_on:
+      user-service:
+        condition: service_healthy
+      log-aggregator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "main.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  user-metrics-sidecar:
+    build:
+      context: ./metrics-sidecar
+    container_name: user-metrics-sidecar
+    ports:
+      - "9101:9100"
+    environment:
+      - SERVICE_NAME=user-service
+      - ENVIRONMENT=${ENVIRONMENT}
+      - APP_METRICS_URL=http://user-service:3001/metrics
+    depends_on:
+      user-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9100/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+
+  # ============================================================
+  # PRODUCT SERVICE STACK
+  # ============================================================
+
+  product-service:
+    build:
+      context: ./product-service
+    container_name: product-service
+    ports:
+      - "${PRODUCT_SERVICE_PORT}:3002"
+    environment:
+      - PORT=3002
+      - SERVICE_NAME=product-service
+    volumes:
+      - product_service_logs:/var/log/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  product-logging-sidecar:
+    build:
+      context: ./logging-sidecar
+    container_name: product-logging-sidecar
+    environment:
+      - SERVICE_NAME=product-service
+      - ENVIRONMENT=${ENVIRONMENT}
+      - LOG_AGGREGATOR_URL=${LOG_AGGREGATOR_URL}
+    volumes:
+      - product_service_logs:/var/log/app:ro
+    depends_on:
+      product-service:
+        condition: service_healthy
+      log-aggregator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "main.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  product-metrics-sidecar:
+    build:
+      context: ./metrics-sidecar
+    container_name: product-metrics-sidecar
+    ports:
+      - "9102:9100"
+    environment:
+      - SERVICE_NAME=product-service
+      - ENVIRONMENT=${ENVIRONMENT}
+      - APP_METRICS_URL=http://product-service:3002/metrics
+    depends_on:
+      product-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9100/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+
+  # ============================================================
+  # ORDER SERVICE STACK
+  # ============================================================
+
+  order-service:
+    build:
+      context: ./order-service
+    container_name: order-service
+    ports:
+      - "${ORDER_SERVICE_PORT}:3003"
+    environment:
+      - PORT=3003
+      - SERVICE_NAME=order-service
+    volumes:
+      - order_service_logs:/var/log/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  order-logging-sidecar:
+    build:
+      context: ./logging-sidecar
+    container_name: order-logging-sidecar
+    environment:
+      - SERVICE_NAME=order-service
+      - ENVIRONMENT=${ENVIRONMENT}
+      - LOG_AGGREGATOR_URL=${LOG_AGGREGATOR_URL}
+    volumes:
+      - order_service_logs:/var/log/app:ro
+    depends_on:
+      order-service:
+        condition: service_healthy
+      log-aggregator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "main.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  order-metrics-sidecar:
+    build:
+      context: ./metrics-sidecar
+    container_name: order-metrics-sidecar
+    ports:
+      - "9103:9100"
+    environment:
+      - SERVICE_NAME=order-service
+      - ENVIRONMENT=${ENVIRONMENT}
+      - APP_METRICS_URL=http://order-service:3003/metrics
+    depends_on:
+      order-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9100/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+
+# ============================================================
+# VOLUMES
+# ============================================================
+
+volumes:
+  user_service_logs:
+  product_service_logs:
+  order_service_logs:
