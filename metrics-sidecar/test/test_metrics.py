@@ -1,3 +1,9 @@
+import sys
+import os
+
+# Allow imports from src directory
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 import pytest
 from unittest.mock import patch, MagicMock
 
@@ -80,6 +86,7 @@ def test_enrich_metric_line_blank_preserved():
 # ============================================================
 
 def test_transform_metrics_full_payload():
+
     raw_metrics = """# HELP http_requests_total Total requests
 # TYPE http_requests_total counter
 http_requests_total 20
